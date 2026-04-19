@@ -76,3 +76,57 @@ plt.legend(handles=legend_elements)
 plt.savefig('hour_distribution.png', dpi=150) # [cite: 36124]
 plt.close()
 print(">> 已成功保存可视化图像：hour_distribution.png")
+# ==========================================
+# 任务 3：线路站点分析 [cite: 36125]
+# ==========================================
+print("\n=== 任务3：线路站点分析 ===")
+
+# 严格遵照题目给定的函数签名 [cite: 36126, 36127, 36165]
+def analyze_route_stops(df, route_col='线路号', stops_col='ride_stops'):
+    """
+    计算各线路乘客的平均搭乘站点数及其标准差。
+    Parameters
+    ----------
+    df : pd.DataFrame  预处理后的数据集
+    route_col : str    线路号列名
+    stops_col : str    搭乘站点数列名
+    Returns
+    -------
+    pd.DataFrame  包含列：线路号、mean_stops、std_stops，按 mean_stops 降序排列
+    """
+    # 聚合运算：计算均值与标准差
+    stats = df.groupby(route_col)[stops_col].agg(['mean', 'std']).reset_index()
+    stats.columns = [route_col, 'mean_stops', 'std_stops']
+    # 按均值降序排列，用0填补只有一条记录导致的标准差NaN
+    stats = stats.sort_values(by='mean_stops', ascending=False).fillna(0)
+    return stats
+
+route_stats = analyze_route_stops(df)
+print("【各线路平均搭乘站点数 (前10行)】：")
+print(route_stats.head(10)) # [cite: 36128]
+
+# Seaborn 水平条形图可视化 [cite: 36129]
+top15_route_ids = route_stats.head(15)['线路号'].tolist()
+# 从原数据中提取这 15 条线路的明细数据，供 seaborn 计算误差棒
+df_top15 = df[df['线路号'].isin(top15_route_ids)]
+
+plt.figure(figsize=(10, 8))
+sns.barplot(
+    x='ride_stops',
+    y='线路号',
+    data=df_top15,
+    orient='h',
+    palette="Blues_d",         # 指定色板 [cite: 36131]
+    order=top15_route_ids,
+    errorbar='sd',             # 使用标准差作为误差棒 [cite: 36130]
+    capsize=0.3                # 误差棒宽度 [cite: 36130]
+)
+
+plt.title("乘客平均搭乘站点数最高的15条线路", fontsize=16) # [cite: 36132]
+plt.xlabel("平均搭乘站点数 (均值±标准差)", fontsize=12) # [cite: 36132]
+plt.ylabel("线路号", fontsize=12) # [cite: 36132]
+plt.xlim(left=0) # [cite: 36132]
+
+plt.savefig('route_stops.png', dpi=150) # [cite: 36133]
+plt.close()
+print(">> 已成功保存可视化图像：route_stops.png")
