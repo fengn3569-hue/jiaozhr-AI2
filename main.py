@@ -188,3 +188,32 @@ max_15min_time = count_15min.idxmax()
 
 print(f"最大15分钟刷卡量（{max_15min_time}）：{max_15min} 次")
 print(f"PHF15 = {peak_hour_value} / (4 × {max_15min}) = {PHF15:.4f}")
+# ==========================================
+# 任务 5：线路驾驶员信息批量导出 [cite: 36143]
+# ==========================================
+print("\n=== 任务5：线路驾驶员信息批量导出 ===")
+output_dir = "线路驾驶员信息"  # [cite: 36145]
+os.makedirs(output_dir, exist_ok=True)
+
+# 筛选指定线路范围 1101 至 1120 [cite: 36144]
+target_routes = range(1101, 1121)
+df_target_routes = df[df['线路号'].isin(target_routes)]
+
+generated_files = []
+for route in target_routes:
+    route_df = df_target_routes[df_target_routes['线路号'] == route]
+    # 提取两列后去重 [cite: 36146]
+    unique_pairs = route_df[['车辆编号', '驾驶员编号']].drop_duplicates().dropna()
+
+    file_path = os.path.join(output_dir, f"{route}.txt")
+    with open(file_path, 'w', encoding='utf-8') as f:
+        f.write(f"线路号: {route}\n")  # [cite: 36147]
+        f.write("车辆编号\t驾驶员编号\n")  # [cite: 36147]
+        for _, row in unique_pairs.iterrows():
+            f.write(f"{int(row['车辆编号'])}\t{int(row['驾驶员编号'])}\n")  # [cite: 36147]
+    generated_files.append(file_path)
+
+print(f"成功生成了 {len(generated_files)} 个 txt 文件，路径如下：")  # [cite: 36148]
+for path in generated_files[:5]:  # 仅打印前5个作为示意，以免刷屏
+    print(path)
+print("...")
