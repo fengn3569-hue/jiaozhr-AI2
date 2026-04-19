@@ -130,3 +130,61 @@ plt.xlim(left=0) # [cite: 36132]
 plt.savefig('route_stops.png', dpi=150) # [cite: 36133]
 plt.close()
 print(">> 已成功保存可视化图像：route_stops.png")
+# =========================
+# 任务4：高峰小时系数计算
+# =========================
+
+print("\n=== 任务4：高峰小时系数计算 ===")
+
+# 1️⃣ 确保时间列是 datetime 类型
+df['交易时间'] = pd.to_datetime(df['交易时间'])
+
+# 2️⃣ 设置时间索引（resample 必须用）
+df_time = df.set_index('交易时间')
+
+# 3️⃣ 统计每小时刷卡量（找到高峰小时）
+hourly_vol = df_time.resample('1h').size()
+
+peak_hour_time = hourly_vol.idxmax()   # 高峰小时起点
+peak_hour_value = hourly_vol.max()     # 高峰小时刷卡量
+
+# 输出高峰小时信息
+print(f"高峰小时：{peak_hour_time} ~ {peak_hour_time + pd.Timedelta(hours=1)}，刷卡量：{peak_hour_value} 次")
+
+
+# =========================
+# 4️⃣ 提取高峰小时数据
+# =========================
+# 计算结束时间点
+peak_end_time = peak_hour_time + pd.Timedelta(hours=1)
+
+peak_df = df_time[(df_time.index >= peak_hour_time) & (df_time.index < peak_end_time)]
+
+# =========================
+# 5️⃣ 5分钟粒度统计
+# =========================
+count_5min = peak_df.resample('5min').size()
+max_5min = count_5min.max()
+
+PHF5 = peak_hour_value / (12 * max_5min)
+
+# 找到最大5分钟区间
+max_5min_time = count_5min.idxmax()
+
+print(f"最大5分钟刷卡量（{max_5min_time}）：{max_5min} 次")
+print(f"PHF5  = {peak_hour_value} / (12 × {max_5min}) = {PHF5:.4f}")
+
+
+# =========================
+# 6️⃣ 15分钟粒度统计
+# =========================
+count_15min = peak_df.resample('15min').size()
+max_15min = count_15min.max()
+
+PHF15 = peak_hour_value / (4 * max_15min)
+
+# 找到最大15分钟区间
+max_15min_time = count_15min.idxmax()
+
+print(f"最大15分钟刷卡量（{max_15min_time}）：{max_15min} 次")
+print(f"PHF15 = {peak_hour_value} / (4 × {max_15min}) = {PHF15:.4f}")
